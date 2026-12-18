@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>專屬香民卡</title>
+  <meta name="theme-color" content="#F9F6F0" />
+
+  <!-- 字體：襯線體（Cormorant Garamond / Noto Serif TC）＋ 無襯線體（Noto Sans TC） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Noto+Serif+TC:wght@500;600&family=Noto+Sans+TC:wght@400;500&display=swap" rel="stylesheet" />
+
+  <!-- LINE LIFF SDK v2 -->
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+
+  <script>
+    /* =====================================================================
+     * 【設定區】部署前只需要修改這裡
+     * ===================================================================== */
+
+    // 1. LIFF ID：在 LINE Developers > 你的 LINE Login Channel > LIFF 分頁取得
+    //    格式類似 "2001234567-AbCdEfGh"
+    const LIFF_ID = "請填入你的_LIFF_ID";
+
+    // 2. GAS_API_URL：Google Apps Script 部署成「網頁應用程式」後取得的網址
+    //    格式類似 "https://script.google.com/macros/s/AKfycb.../exec"
+    const GAS_API_URL = "請填入你的_GAS_網頁應用程式網址";
+
+    // 3. ACCUPASS_URL：論壇在 ACCUPASS 的報名頁網址
+    const ACCUPASS_URL = "https://www.accupass.com/";
+
+    // 4. 展覽名稱：卡片上方的標題（想改展名、年份就改這裡）
+    const EVENT_TITLE = "2026 香氛展";
+    const CARD_NAME   = "專屬香民卡";
+
+    /* ===================================================================== */
+  </script>
+
+  <style>
+    :root {
+      --ivory: #F9F6F0;          /* 暖米白底色 */
+      --ivory-deep: #F1EBDF;
+      --olive: #2C3531;          /* 深橄欖綠文字 */
+      --olive-soft: #5B6560;
+      --gold: #C5A059;           /* 香檳金 */
+      --gold-light: #E3CC97;
+      --gold-pale: rgba(197, 160, 89, 0.18);
+      --serif-en: "Cormorant Garamond", "Noto Serif TC", serif;
+      --serif-tc: "Noto Serif TC", "Cormorant Garamond", serif;
+      --sans: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      background: var(--ivory);
+      color: var(--olive);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background:
+        radial-gradient(ellipse at 15% 0%, rgba(197,160,89,0.10), transparent 55%),
+        radial-gradient(ellipse at 100% 100%, rgba(44,53,49,0.06), transparent 50%),
+        var(--ivory);
+      display: flex;
+      justify-content: center;
+      padding: max(28px, env(safe-area-inset-top)) 20px max(32px, env(safe-area-inset-bottom));
+    }
+
+    main { width: 100%; max-width: 400px; }
+
+    /* ---------- 卡片本體 ---------- */
+    .card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 22px;
+      padding: 34px 26px 30px;
+      background:
+        linear-gradient(155deg, #FFFDF8 0%, var(--ivory) 45%, var(--ivory-deep) 100%);
+      border: 1px solid var(--gold);
+      box-shadow:
+        0 1px 0 rgba(255,255,255,0.9) inset,
+        0 18px 40px -18px rgba(44,53,49,0.35),
+        0 4px 14px -6px rgba(197,160,89,0.35);
+      opacity: 0;
+      transform: translateY(14px);
+      animation: rise 0.9s cubic-bezier(.2,.7,.2,1) 0.1s forwards;
+    }
+
+    /* 內層細金框 */
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 9px;
+      border: 0.5px solid rgba(197,160,89,0.55);
+      border-radius: 15px;
+      pointer-events: none;
+    }
+
+    /* 微光澤掃過效果 */
+    .card::after {
+      content: "";
+      position: absolute;
+      top: -50%; left: -60%;
+      width: 45%; height: 200%;
+      background: linear-gradient(100deg, transparent, rgba(255,255,255,0.55), transparent);
+      transform: rotate(18deg);
+      animation: sheen 6.5s ease-in-out 1.2s infinite;
+      pointer-events: none;
+    }
+
+    @keyframes rise { to { opacity: 1; transform: none; } }
+    @keyframes sheen {
+      0%   { left: -60%; }
+      30%  { left: 130%; }
+      100% { left: 130%; }
+    }
+
+    /* ---------- 標題 ---------- */
+    .eyebrow {
+      text-align: center;
+      font-family: var(--serif-en);
+      font-style: italic;
+      font-size: 13px;
+      letter-spacing: 0.32em;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    .title {
+      margin-top: 8px;
+      text-align: center;
+      font-family: var(--serif-tc);
+      font-weight: 600;
+      font-size: 21px;
+      letter-spacing: 0.12em;
+      line-height: 1.5;
+    }
+    .title .sep { color: var(--gold); margin: 0 0.25em; font-weight: 500; }
+
+    .ornament {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      margin: 16px auto 22px;
+      color: var(--gold);
+    }
+    .ornament span { height: 0.5px; width: 56px; background: linear-gradient(90deg, transparent, var(--gold)); }
+    .ornament span:last-child { background: linear-gradient(90deg, var(--gold), transparent); }
+    .ornament svg { width: 9px; height: 9px; }
+
+    /* ---------- 持卡人 ---------- */
+    .holder {
+      display: flex; align-items: center; gap: 16px;
+      padding: 4px 4px 22px;
+      border-bottom: 0.5px solid rgba(197,160,89,0.5);
+    }
+
+    .avatar {
+      flex: none;
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      padding: 3px;
+      background: linear-gradient(140deg, var(--gold-light), var(--gold) 45%, #9E7C3C 100%);
+      box-shadow: 0 4px 10px -4px rgba(197,160,89,0.6);
+    }
+    .avatar-inner {
+      width: 100%; height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      background: var(--ivory);
+      border: 1.5px solid #FFFDF8;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .avatar-inner img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .avatar-inner svg { width: 58%; height: 58%; }
+
+    .holder-label {
+      font-family: var(--serif-en);
+      font-size: 12px;
+      letter-spacing: 0.24em;
+      color: var(--olive-soft);
+      text-transform: uppercase;
+    }
+    .holder-name {
+      margin-top: 4px;
+      font-family: var(--serif-tc);
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      word-break: break-all;
+      line-height: 1.35;
+    }
+
+    /* ---------- 折扣碼 ---------- */
+    .code-block { text-align: center; padding: 24px 0 6px; }
+    .code-label {
+      font-size: 12px;
+      letter-spacing: 0.2em;
+      color: var(--olive-soft);
+    }
+    .code-label b { font-family: var(--serif-en); font-weight: 600; letter-spacing: 0.16em; color: var(--gold); }
+
+    .code-box {
+      margin: 12px auto 0;
+      min-height: 74px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.65);
+      border: 1px dashed rgba(197,160,89,0.75);
+      padding: 14px 12px;
+    }
+    .code-text {
+      font-family: var(--serif-en);
+      font-weight: 600;
+      font-size: 32px;
+      letter-spacing: 0.12em;
+      color: var(--olive);
+      word-break: break-all;
+      line-height: 1.15;
+      animation: fadeIn 0.6s ease;
+    }
+    .code-text.long { font-size: 24px; letter-spacing: 0.06em; }
+
+    .status-msg {
+      font-family: var(--serif-tc);
+      font-size: 15px;
+      line-height: 1.7;
+      color: var(--olive);
+      animation: fadeIn 0.6s ease;
+    }
+    .status-msg small { display: block; font-family: var(--sans); font-size: 12px; color: var(--olive-soft); margin-top: 2px; }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    /* Loading：三顆香檳金香氛粒子 */
+    .loader { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .loader-dots { display: flex; gap: 9px; }
+    .loader-dots i {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--gold);
+      animation: breathe 1.4s ease-in-out infinite;
+    }
+    .loader-dots i:nth-child(2) { animation-delay: .18s; }
+    .loader-dots i:nth-child(3) { animation-delay: .36s; }
+    .loader-text { font-size: 12px; letter-spacing: 0.2em; color: var(--olive-soft); }
+    @keyframes breathe {
+      0%, 100% { opacity: .25; transform: translateY(0) scale(.8); }
+      50%      { opacity: 1;   transform: translateY(-5px) scale(1); }
+    }
+
+    /* ---------- 按鈕 ---------- */
+    .actions { display: grid; gap: 12px; margin-top: 22px; position: relative; z-index: 1; }
+
+    .btn {
+      appearance: none;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%;
+      min-height: 50px;
+      border-radius: 999px;
+      font-family: var(--sans);
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform .15s ease, background .25s ease, color .25s ease, opacity .25s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn svg { width: 17px; height: 17px; flex: none; }
+
+    .btn-copy {
+      background: transparent;
+      color: var(--olive);
+      border: 1px solid var(--gold);
+    }
+    .btn-copy.copied { background: var(--gold-pale); }
+    .btn-copy:disabled { opacity: .4; cursor: default; }
+
+    .btn-cta {
+      background: var(--olive);
+      color: var(--ivory);
+      border: 1px solid var(--olive);
+      box-shadow: 0 10px 20px -12px rgba(44,53,49,0.8);
+    }
+    .btn-cta .arrow { color: var(--gold-light); }
+
+    .btn-retry {
+      margin-top: 12px;
+      width: auto; min-height: 38px;
+      padding: 0 22px;
+      font-size: 13px;
+      background: transparent;
+      border: 1px solid var(--gold);
+      color: var(--olive);
+      display: inline-flex;
+    }
+
+    /* ---------- 使用說明 ---------- */
+    .notes {
+      margin-top: 24px;
+      padding-top: 18px;
+      border-top: 0.5px solid rgba(197,160,89,0.5);
+      position: relative; z-index: 1;
+    }
+    .notes h3 {
+      font-family: var(--serif-tc);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+    .notes ul { list-style: none; }
+    .notes li {
+      position: relative;
+      padding-left: 14px;
+      font-size: 12.5px;
+      line-height: 1.85;
+      color: var(--olive-soft);
+    }
+    .notes li::before {
+      content: "";
+      position: absolute; left: 0; top: 0.78em;
+      width: 4px; height: 4px;
+      transform: rotate(45deg);
+      background: var(--gold);
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 20px;
+      font-family: var(--serif-en);
+      font-style: italic;
+      font-size: 12px;
+      letter-spacing: 0.2em;
+      color: var(--olive-soft);
+      opacity: .75;
+    }
+
+    /* ---------- 提示訊息 Toast ---------- */
+    .toast {
+      position: fixed;
+      left: 50%; bottom: calc(28px + env(safe-area-inset-bottom));
+      transform: translate(-50%, 20px);
+      background: var(--olive);
+      color: var(--ivory);
+      font-size: 13px;
+      letter-spacing: 0.1em;
+      padding: 11px 22px;
+      border-radius: 999px;
+      border: 0.5px solid var(--gold);
+      box-shadow: 0 10px 24px -10px rgba(44,53,49,0.7);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .3s ease, transform .3s ease;
+      white-space: nowrap;
+      z-index: 10;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    .hidden { display: none !important; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .card, .card::after, .loader-dots i, .code-text, .status-msg { animation: none !important; opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="card" aria-live="polite">
+
+      <!-- 標題（文字由上方設定區 EVENT_TITLE / CARD_NAME 帶入） -->
+      <p class="eyebrow">Membership Card</p>
+      <h1 class="title">
+        <span id="eventTitle">2026 香氛展</span><span class="sep">｜</span><span id="cardName">專屬香民卡</span>
+      </h1>
+
+      <div class="ornament" aria-hidden="true">
+        <span></span>
+        <svg viewBox="0 0 10 10"><path d="M5 0 L10 5 L5 10 L0 5 Z" fill="currentColor"/></svg>
+        <span></span>
+      </div>
+
+      <!-- 持卡人資訊 -->
+      <div class="holder">
+        <div class="avatar">
+          <div class="avatar-inner" id="avatarBox">
+            <!-- 預設香氛瓶圖示：未設定大頭貼或圖片載入失敗時顯示 -->
+          </div>
+        </div>
+        <div>
+          <p class="holder-label">Card Holder</p>
+          <p class="holder-name" id="holderName">載入中…</p>
+        </div>
+      </div>
+
+      <!-- 折扣碼 -->
+      <div class="code-block">
+        <p class="code-label"><b>ACCUPASS</b>　論壇專屬折扣碼</p>
+        <div class="code-box" id="codeBox">
+          <div class="loader">
+            <div class="loader-dots"><i></i><i></i><i></i></div>
+            <p class="loader-text">正在為你調製專屬序號</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 按鈕 -->
+      <div class="actions">
+        <button class="btn btn-copy" id="copyBtn" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+          <span id="copyLabel">一鍵複製折扣碼</span>
+        </button>
+        <a class="btn btn-cta" id="ctaBtn" href="#" target="_blank" rel="noopener">
+          前往 ACCUPASS 報名論壇 <span class="arrow">→</span>
+        </a>
+      </div>
+
+      <!-- 使用說明 -->
+      <div class="notes">
+        <h3>使用說明</h3>
+        <ul>
+          <li>每個 LINE 帳號限領一組折扣碼，重複開啟會顯示同一組。</li>
+          <li>點「前往 ACCUPASS 報名論壇」，於結帳頁輸入折扣碼即可折抵論壇票價。</li>
+          <li>每組折扣碼限使用一次，請勿轉傳他人。</li>
+          <li>數量有限，發完為止。</li>
+        </ul>
+      </div>
+    </section>
+
+    <p class="footer">Scent · Taste · Gather</p>
+  </main>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    /* =====================================================================
+     * 以下為程式邏輯，一般不需要修改
+     * ===================================================================== */
+
+    // 預覽模式：網址加上 ?preview=1 可在電腦瀏覽器直接看卡面（假資料，不連 LINE / 後端）
+    const PREVIEW = new URLSearchParams(location.search).get("preview") === "1";
+
+    // 預設香氛瓶 SVG（香檳金線條）
+    const BOTTLE_SVG = `
+      <svg viewBox="0 0 48 48" fill="none" stroke="#C5A059" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-label="預設頭像">
+        <rect x="19" y="5" width="10" height="6" rx="1.2" fill="#F1EBDF"/>
+        <path d="M21 11v4h6v-4"/>
+        <path d="M14 22c0-4 3-7 7-7h6c4 0 7 3 7 7v15a5 5 0 0 1-5 5H19a5 5 0 0 1-5-5z" fill="#FFFDF8"/>
+        <path d="M18 27h12" opacity=".6"/>
+        <path d="M18 34c2-1.6 4-1.6 6 0s4 1.6 6 0" opacity=".85"/>
+        <path d="M34 9c1.5 1 1.5 3 0 4M37 7c2.5 2 2.5 6 0 8" opacity=".55"/>
+      </svg>`;
+
+    const $ = (id) => document.getElementById(id);
+    let currentCode = "";
+
+    // ---------- 畫面輔助 ----------
+    function showDefaultAvatar() {
+      $("avatarBox").innerHTML = BOTTLE_SVG;
+    }
+
+    function setAvatar(url) {
+      showDefaultAvatar();                 // 先顯示預設圖，避免空白或破圖
+      if (!url) return;
+      const img = new Image();
+      img.alt = "LINE 大頭貼";
+      img.referrerPolicy = "no-referrer";
+      img.onload = () => { $("avatarBox").innerHTML = ""; $("avatarBox").appendChild(img); };
+      img.onerror = showDefaultAvatar;     // 載入失敗就維持香氛瓶
+      img.src = url;
+    }
+
+    function setName(name) {
+      $("holderName").textContent = name || "香民";
+    }
+
+    function showCode(code) {
+      currentCode = String(code);
+      const box = $("codeBox");
+      box.innerHTML = "";
+      const el = document.createElement("div");
+      el.className = "code-text" + (currentCode.length > 12 ? " long" : "");
+      el.textContent = currentCode;
+      box.appendChild(el);
+      $("copyBtn").disabled = false;
+    }
+
+    function showMessage(title, sub, withRetry) {
+      const box = $("codeBox");
+      box.innerHTML = "";
+      const wrap = document.createElement("div");
+      wrap.className = "status-msg";
+      wrap.textContent = title;
+      if (sub) {
+        const s = document.createElement("small");
+        s.textContent = sub;
+        wrap.appendChild(s);
+      }
+      if (withRetry) {
+        const btn = document.createElement("button");
+        btn.className = "btn btn-retry";
+        btn.type = "button";
+        btn.textContent = "重新載入";
+        btn.onclick = () => location.reload();
+        wrap.appendChild(btn);
+      }
+      box.appendChild(wrap);
+      $("copyBtn").disabled = true;
+    }
+
+    let toastTimer;
+    function toast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    // ---------- 複製 ----------
+    async function copyText(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (e) { /* 改用備援方式 */ }
+      // 備援：部分 LINE 內建瀏覽器不支援 Clipboard API
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    $("copyBtn").addEventListener("click", async () => {
+      if (!currentCode) return;
+      const ok = await copyText(currentCode);
+      if (ok) {
+        $("copyLabel").textContent = "已複製！";
+        $("copyBtn").classList.add("copied");
+        toast("折扣碼已複製，結帳時貼上即可");
+        setTimeout(() => {
+          $("copyLabel").textContent = "一鍵複製折扣碼";
+          $("copyBtn").classList.remove("copied");
+        }, 2500);
+      } else {
+        toast("無法自動複製，請長按折扣碼手動複製");
+      }
+    });
+
+    // ---------- 前往 ACCUPASS ----------
+    $("ctaBtn").href = ACCUPASS_URL;
+    $("ctaBtn").addEventListener("click", (e) => {
+      // 在 LINE App 內：用 LIFF 開啟，避免頁面被取代
+      if (!PREVIEW && window.liff && liff.isInClient && liff.isInClient()) {
+        e.preventDefault();
+        liff.openWindow({ url: ACCUPASS_URL, external: false });
+      }
+    });
+
+    // ---------- 向後端領取折扣碼 ----------
+    async function claimCode(accessToken) {
+      // 用 text/plain 傳 JSON，屬於「簡單請求」，不會觸發 CORS 預檢
+      const res = await fetch(GAS_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ accessToken }),
+        redirect: "follow"
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    }
+
+    function handleResult(data) {
+      switch (data && data.status) {
+        case "new":
+        case "existing":
+          showCode(data.code);
+          if (data.status === "existing") toast("你已領過囉，這是你的專屬折扣碼");
+          break;
+        case "sold_out":
+          showMessage("折扣碼已全數兌換完畢", "感謝你的支持，仍歡迎直接報名論壇");
+          break;
+        case "invalid_token":
+          showMessage("登入驗證已過期", "請關閉頁面後重新開啟", true);
+          break;
+        case "busy":
+          showMessage("目前領取人數眾多", "請稍候幾秒再試一次", true);
+          break;
+        default:
+          showMessage("暫時無法取得折扣碼", (data && data.message) || "請稍後再試", true);
+      }
+    }
+
+    // ---------- 主流程 ----------
+    async function main() {
+      $("eventTitle").textContent = EVENT_TITLE;
+      $("cardName").textContent = CARD_NAME;
+      document.title = EVENT_TITLE + "｜" + CARD_NAME;
+      showDefaultAvatar();
+
+      if (PREVIEW) {
+        setName("香氛旅人 Yoyo");
+        setTimeout(() => showCode("SCENT27-A8K2Q"), 1200);
+        return;
+      }
+
+      try {
+        await liff.init({ liffId: LIFF_ID });
+      } catch (err) {
+        console.error(err);
+        setName("");
+        showMessage("LIFF 初始化失敗", "請確認 LIFF ID 是否正確", true);
+        return;
+      }
+
+      // 未登入（例如從外部瀏覽器開啟）→ 導向 LINE 登入，完成後回到本頁
+      if (!liff.isLoggedIn()) {
+        liff.login({ redirectUri: location.href });
+        return;
+      }
+
+      // 取得暱稱與大頭貼（只用於畫面顯示）
+      try {
+        const profile = await liff.getProfile();
+        setName(profile.displayName);
+        setAvatar(profile.pictureUrl);
+      } catch (err) {
+        console.error(err);
+        setName("");
+      }
+
+      // 只把 accessToken 傳到後端，由後端向 LINE 驗證身分（不傳 userId）
+      const accessToken = liff.getAccessToken();
+      if (!accessToken) {
+        showMessage("登入狀態異常", "請關閉頁面後重新開啟", true);
+        return;
+      }
+
+      try {
+        const data = await claimCode(accessToken);
+        handleResult(data);
+      } catch (err) {
+        console.error(err);
+        showMessage("連線失敗", "請檢查網路後重新載入", true);
+      }
+    }
+
+    main();
+  </script>
+</body>
+</html>
